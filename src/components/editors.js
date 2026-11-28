@@ -319,15 +319,15 @@ export function ReminderList({ list, onChange, goals = [] }) {
       {sorted.map((r, i) => {
         const linked = (r.goalIds || []).map(nameOf).filter(Boolean);
         const am = +r.time.slice(0, 2) < 12;
-        const sub = [r.label, linked.join(' · '), r.skipIfDone ? t('skipIfDone') : null].filter(Boolean).join(' — ')
-          || (am ? t('remGoalsList') : t('evening'));
+        const sub = r.kind === 'hadith' ? t('middayHadith')
+          : [r.label, linked.join(' · '), r.skipIfDone ? t('skipIfDone') : null].filter(Boolean).join(' — ') || (am ? t('remGoalsList') : t('evening'));
         return (
           <View key={r.id}>
             {i > 0 ? <Divider /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
               <Pressable onPress={() => setEditing(r.id)} accessibilityRole="button" style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 34, color: r.on ? C.ink : C.faint, fontVariant: ['tabular-nums'] }}>{r.time}</Text>
-                <T numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: r.label || linked.length || r.skipIfDone ? C.gold : C.faint }}>{sub}</T>
+                <T numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: r.label || linked.length || r.skipIfDone || r.kind ? C.gold : C.faint }}>{sub}</T>
               </Pressable>
               <Pressable onPress={() => onChange(list.map((x) => (x.id === r.id ? { ...x, on: !x.on } : x)))} accessibilityRole="switch" accessibilityState={{ checked: r.on }}
                 style={{ width: 50, height: 30, borderRadius: 15, backgroundColor: r.on ? C.accent : C.empty, padding: 3, alignItems: r.on ? 'flex-end' : 'flex-start', direction: 'ltr' }}>
@@ -376,9 +376,10 @@ function ReminderSheet({ visible, value, goals, onClose, onSave }) {
           <PickerColumn items={hours} value={h} onChange={setH} />
           <PickerColumn items={mins} value={m} onChange={setM} />
         </View>
-        <Label style={{ marginBottom: 0, marginTop: 4 }}>{t('reminderName')}</Label>
-        <Field value={label} onChangeText={setLabel} placeholder={t('reminderNamePh')} />
-        {goals.length ? (
+        {value.kind === 'hadith' ? <T style={{ color: C.muted, fontSize: 14, lineHeight: 20 }}>{t('middayHadithSub')}</T> : null}
+        {value.kind !== 'hadith' ? <Label style={{ marginBottom: 0, marginTop: 4 }}>{t('reminderName')}</Label> : null}
+        {value.kind !== 'hadith' ? <Field value={label} onChangeText={setLabel} placeholder={t('reminderNamePh')} /> : null}
+        {goals.length && value.kind !== 'hadith' ? (
           <View style={{ gap: 8 }}>
             <Label style={{ marginBottom: 0, marginTop: 4 }}>{t('reminderGoals')}</Label>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -388,7 +389,7 @@ function ReminderSheet({ visible, value, goals, onClose, onSave }) {
             </View>
           </View>
         ) : null}
-        <Toggle value={skip} onChange={setSkip} label={t('skipIfDone')} sub={t('skipIfDoneSub')} />
+        {value.kind !== 'hadith' ? <Toggle value={skip} onChange={setSkip} label={t('skipIfDone')} sub={t('skipIfDoneSub')} /> : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
           <Button title={t('cancel')} kind="secondary" onPress={onClose} style={{ flex: 1 }} />
           <Button title={t('save')} onPress={() => onSave({ time: p2(h) + ':' + p2(m), label: label.trim(), goalIds: ids, skipIfDone: skip })} style={{ flex: 1 }} />

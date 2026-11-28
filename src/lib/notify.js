@@ -120,6 +120,12 @@ export function planNotifications(state, t, now = new Date()) {
       const hadith = ref(pool[(dayNo + i) % pool.length]);
       const linked = (x.goalIds || []).map((id) => state.goals.find((g) => g.id === id)).filter((g) => g && !g.archived);
       let title, body;
+      if (x.kind === 'hadith') {
+        const mid = HADITH.filter((h) => h.use.includes('midday'));
+        const h = mid[((dayNo % mid.length) + mid.length) % mid.length];
+        out.push({ kind: 'hadith', id: x.id, date, title: t('notifMiddayTitle'), body: (lang === 'ar' ? h.ar : h.en) + '\n— ' + (lang === 'ar' ? h.refAr : h.refEn), badge: left.length });
+        return;
+      }
       const risk = isToday && x.skipIfDone ? streakAtRisk(state, key) : null;
       if (risk) {
         title = t('notifStreakTitle', { n: risk.n, days: t('nDays', { n: risk.n }), goal: nameOf(risk.goal) });

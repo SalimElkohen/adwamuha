@@ -5,7 +5,7 @@ import { catalogItem, goalFromCatalog } from '../data/catalog';
 import { goalScore } from './stats';
 import { makeT } from '../i18n';
 import { MAX_SETS, SET_IDS, migrateSets } from './sets';
-import { defaultReminders } from './reminders';
+import { defaultReminders, middayHadithReminder } from './reminders';
 
 const KEY = 'adwamuha:v1';
 
@@ -45,6 +45,13 @@ function addDefaultReminders(s) {
   if (s.onboarded && !list.length) return { ...s, remDefaults: true, reminders: { ...s.reminders, list: defaultReminders() } };
   return s.onboarded ? { ...s, remDefaults: true } : s;
 }
+// the midday hadith came later: add it once to existing journeys
+function addMiddayHadith(s) {
+  if (s.remHadith || !s.onboarded) return s;
+  const list = (s.reminders && s.reminders.list) || [];
+  if (list.some((r) => r.kind === 'hadith')) return { ...s, remHadith: true };
+  return { ...s, remHadith: true, reminders: { ...s.reminders, list: [...list, middayHadithReminder()] } };
+}
 
 // repair: goals left with a future start after the journey was moved earlier
 function fixGoalStarts(s) {
@@ -72,7 +79,7 @@ export function StoreProvider({ children }) {
         if (!alive) return;
         let s = initialState();
         if (raw) {
-          try { s = fixGoalStarts(addDefaultReminders(migrateReminders(migrateSets({ ...s, ...JSON.parse(raw) })))); } catch (e) {}
+          try { s = fixGoalStarts(addMiddayHadith(addDefaultReminders(migrateReminders(migrateSets({ ...s, ...JSON.parse(raw) }))))); } catch (e) {}
         }
         setState(s);
       })
@@ -111,7 +118,7 @@ export function StoreProvider({ children }) {
       }),
     setReminders: (r) => update((s) => ({ ...s, reminders: { ...s.reminders, ...r } })),
     finishOnboarding: ({ lang, sets, goals, period, hijriAdjust, reminders }) =>
-      update((s) => ({ ...s, lang, sets, goals, period, hijriAdjust, reminders: { ...s.reminders, ...reminders }, remDefaults: true, onboarded: true })),
+      update((s) => ({ ...s, lang, sets, goals, period, hijriAdjust, reminders: { ...s.reminders, ...reminders }, remDefaults: true, remHadith: true, onboarded: true })),
     setExcused: (key, kind) =>
       update((s) => {
         const excused = { ...(s.excused || {}) };
