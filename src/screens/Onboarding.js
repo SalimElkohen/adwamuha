@@ -8,6 +8,8 @@ import { SET_IDS, defaultName } from '../lib/sets';
 import Logo from '../components/Logo';
 import { CATALOG, catalogItem, goalFromCatalog } from '../data/catalog';
 import { todayKey } from '../lib/dates';
+import { defaultReminders } from '../lib/reminders';
+import { ensurePermission } from '../lib/notify';
 import { goalDetail, goalShort } from '../i18n';
 
 export default function Onboarding() {
@@ -19,7 +21,7 @@ export default function Onboarding() {
   const [editing, setEditing] = useState(null); // set id the new goal goes into
   const [period, setPeriod] = useState({ start: todayKey(), end: null });
   const [adj, setAdj] = useState(0);
-  const [remList, setRemList] = useState([]); // no reminders until the user adds some
+  const [remList, setRemList] = useState(defaultReminders); // morning goals + evening check-in, can be changed
   const lang = state.lang;
   const rtl = lang === 'ar';
   const inSet = (id) => picked[id].length + custom.filter((g) => g.setId === id).length;
@@ -36,7 +38,9 @@ export default function Onboarding() {
     const byCat = {};
     goals.forEach((g) => { if (g.catalogId) byCat['cat:' + g.catalogId] = g.id; });
     const list = remList.map((r) => ({ ...r, goalIds: (r.goalIds || []).map((x) => byCat[x] || x).filter((x) => goals.some((g) => g.id === x)) }));
-    actions.finishOnboarding({ lang, sets, goals, period, hijriAdjust: adj, reminders: { list } });
+    const done = () => actions.finishOnboarding({ lang, sets, goals, period, hijriAdjust: adj, reminders: { list } });
+    // ask for notifications here, right after the line that explains why
+    if (list.some((r) => r.on)) ensurePermission().then(done, done); else done();
   };
 
   const footer = (canNext, onNext, nextLabel) => (
@@ -173,6 +177,7 @@ export default function Onboarding() {
               ...custom.map((g) => ({ id: g.id, name: g.name })),
             ]} />
         </Card>
+        {remList.some((r) => r.on) ? <T style={{ color: C.faint, fontSize: 13, lineHeight: 19 }}>{t('remindersPermission')}</T> : null}
       </ScrollView>
       {footer(true, finish, t('finish'))}
     </View>

@@ -87,6 +87,7 @@ export default function Settings() {
           <Label style={{ marginTop: 10, marginBottom: 0 }}>{t('reminders')}</Label>
           <ReminderList list={state.reminders.list || []} onChange={(list) => actions.setReminders({ list })}
             goals={state.goals.filter((g) => !g.archived).map((g) => ({ id: g.id, name: goalShort(g, lang, catalogItem) }))} />
+          {(state.reminders.list || []).some((r) => r.on) ? <T style={{ fontSize: 12, lineHeight: 17, color: C.faint, paddingBottom: 10 }}>{t('remindersNudgeNote')}</T> : null}
         </Card>
 
         <Card style={{ gap: 6 }}>

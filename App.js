@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/lib/store';
 import { scheduleReminders } from './src/lib/notify';
+import { makeT } from './src/i18n';
 import { C } from './src/theme';
 import Lattice from './src/components/Lattice';
 import TabIcon from './src/components/TabIcon';
@@ -34,11 +35,23 @@ function Main() {
   }, [state.onboarded]);
   const done = useCallback(() => setSplash(false), []);
 
-  const r = state.reminders;
+  // Reminders are planned for the coming days from what is ticked: replan when anything that changes them
+  // changes (a little later, so quick ticks don't replan each time) and whenever the app comes back to the screen.
+  const latest = useRef(state);
+  latest.current = state;
+  const plan = JSON.stringify([state.onboarded, state.lang, state.reminders.list, state.goals, state.marks, state.excused, state.period, state.challenges]);
   useEffect(() => {
-    if (state.onboarded) scheduleReminders(state, t);
+    if (!state.onboarded) return undefined;
+    const timer = setTimeout(() => scheduleReminders(latest.current, makeT(latest.current.lang)), 1500);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.onboarded, state.lang, JSON.stringify(r.list || [])]);
+  }, [plan]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (a) => {
+      if (a === 'active' && latest.current.onboarded) scheduleReminders(latest.current, makeT(latest.current.lang));
+    });
+    return () => sub.remove();
+  }, []);
 
   let body;
   if (splash) body = <Splash onDone={done} />;

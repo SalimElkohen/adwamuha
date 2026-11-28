@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C, F } from '../theme';
 import { useStore } from '../lib/store';
-import { T, H2, Label, Button, Chip, Card, Divider, Segmented, Stepper, Field, DateField, Sheet, Radio, RadioList, TimePickerSheet, ModalSheet, PickerColumn } from './ui';
+import { T, H2, Label, Button, Chip, Card, Divider, Segmented, Stepper, Field, DateField, Sheet, Radio, RadioList, TimePickerSheet, ModalSheet, PickerColumn, Toggle } from './ui';
 import { setName as setTitle } from '../lib/sets';
 import { goalDays } from '../lib/stats';
 import { addDays, dayBeforeRamadan, diffDays, todayKey, fmtDate, hijriText, nextHijri, HIJRI_MONTHS } from '../lib/dates';
@@ -318,14 +318,16 @@ export function ReminderList({ list, onChange, goals = [] }) {
       {!sorted.length ? <T style={{ color: C.faint, paddingVertical: 12 }}>{t('noReminders')}</T> : null}
       {sorted.map((r, i) => {
         const linked = (r.goalIds || []).map(nameOf).filter(Boolean);
-        const sub = [r.label, linked.join(' · ')].filter(Boolean).join(' — ') || t(+r.time.slice(0, 2) < 12 ? 'morning' : 'evening');
+        const am = +r.time.slice(0, 2) < 12;
+        const sub = [r.label, linked.join(' · '), r.skipIfDone ? t('skipIfDone') : null].filter(Boolean).join(' — ')
+          || (am ? t('remGoalsList') : t('evening'));
         return (
           <View key={r.id}>
             {i > 0 ? <Divider /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
               <Pressable onPress={() => setEditing(r.id)} accessibilityRole="button" style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 34, color: r.on ? C.ink : C.faint, fontVariant: ['tabular-nums'] }}>{r.time}</Text>
-                <T numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: r.label || linked.length ? C.gold : C.faint }}>{sub}</T>
+                <T numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: r.label || linked.length || r.skipIfDone ? C.gold : C.faint }}>{sub}</T>
               </Pressable>
               <Pressable onPress={() => onChange(list.map((x) => (x.id === r.id ? { ...x, on: !x.on } : x)))} accessibilityRole="switch" accessibilityState={{ checked: r.on }}
                 style={{ width: 50, height: 30, borderRadius: 15, backgroundColor: r.on ? C.accent : C.empty, padding: 3, alignItems: r.on ? 'flex-end' : 'flex-start', direction: 'ltr' }}>
@@ -343,7 +345,7 @@ export function ReminderList({ list, onChange, goals = [] }) {
       <Pressable onPress={() => setEditing('new')} accessibilityRole="button" style={{ paddingVertical: 14, alignItems: 'center' }}>
         <Text style={{ color: C.gold, fontWeight: '600', fontSize: 15 }}>{t('addReminder')}</Text>
       </Pressable>
-      <ReminderSheet visible={!!editing} value={cur || { time: list.length ? '18:00' : '05:00', label: '', goalIds: [] }} goals={goals}
+      <ReminderSheet visible={!!editing} value={cur || { time: list.length ? '18:00' : '07:00', label: '', goalIds: [], skipIfDone: false }} goals={goals}
         onClose={() => setEditing(null)} onSave={save} />
     </View>
   );
@@ -357,10 +359,11 @@ function ReminderSheet({ visible, value, goals, onClose, onSave }) {
   const [m, setM] = useState(0);
   const [label, setLabel] = useState('');
   const [ids, setIds] = useState([]);
+  const [skip, setSkip] = useState(false);
   useEffect(() => {
     if (!visible) return;
-    const [a, b] = (value.time || '05:00').split(':').map(Number);
-    setH(a); setM(b); setLabel(value.label || ''); setIds(value.goalIds || []);
+    const [a, b] = (value.time || '07:00').split(':').map(Number);
+    setH(a); setM(b); setLabel(value.label || ''); setIds(value.goalIds || []); setSkip(!!value.skipIfDone);
   }, [visible]);
   const hours = Array.from({ length: 24 }, (_, k) => ({ value: k, label: p2(k) }));
   const mins = Array.from({ length: 60 }, (_, k) => ({ value: k, label: p2(k) }));
@@ -385,9 +388,10 @@ function ReminderSheet({ visible, value, goals, onClose, onSave }) {
             </View>
           </View>
         ) : null}
+        <Toggle value={skip} onChange={setSkip} label={t('skipIfDone')} sub={t('skipIfDoneSub')} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
           <Button title={t('cancel')} kind="secondary" onPress={onClose} style={{ flex: 1 }} />
-          <Button title={t('save')} onPress={() => onSave({ time: p2(h) + ':' + p2(m), label: label.trim(), goalIds: ids })} style={{ flex: 1 }} />
+          <Button title={t('save')} onPress={() => onSave({ time: p2(h) + ':' + p2(m), label: label.trim(), goalIds: ids, skipIfDone: skip })} style={{ flex: 1 }} />
         </View>
       </ScrollView>
     </ModalSheet>

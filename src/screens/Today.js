@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
+import { permissionStatus, turnOnNotifications } from '../lib/notify';
 import { C, F, tone } from '../theme';
 import { useStore } from '../lib/store';
 import { T, H1, Card, Chip, Divider, Label, Button } from '../components/ui';
@@ -136,6 +137,8 @@ export default function Today() {
         <Label style={{ marginBottom: 2 }}>{hijriText(today, lang, state.hijriAdjust)}</Label>
         <H1>{fmtDate(today, lang, { weekday: true })}</H1>
       </View>
+
+      <NotifOffCard />
 
       <Card style={{ flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 0 }}>
         <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
@@ -274,5 +277,27 @@ export default function Today() {
         <Text style={{ fontSize: 11, color: C.gold, textAlign: 'center', letterSpacing: 1.2 }}>{lang === 'ar' ? h.refAr : h.refEn}</Text>
       </View>
     </ScrollView>
+  );
+}
+
+// shown when reminders are set but iPhone notifications are not allowed
+function NotifOffCard() {
+  const { state, t } = useStore();
+  const [off, setOff] = useState(false);
+  const wanted = ((state.reminders || {}).list || []).some((r) => r.on);
+  useEffect(() => {
+    let alive = true;
+    const check = () => permissionStatus().then((p) => alive && setOff(!p.granted));
+    check();
+    const sub = AppState.addEventListener ? AppState.addEventListener('change', (a) => a === 'active' && check()) : null;
+    return () => { alive = false; if (sub && sub.remove) sub.remove(); };
+  }, []);
+  if (!off || !wanted) return null;
+  return (
+    <Card style={{ gap: 8, borderColor: C.gold }}>
+      <T style={{ fontWeight: '700', color: C.gold }}>{t('notifOffTitle')}</T>
+      <T style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{t('notifOffBody')}</T>
+      <Button small title={t('notifOffBtn')} onPress={() => turnOnNotifications().then((ok) => ok && setOff(false))} style={{ alignSelf: 'flex-start', paddingHorizontal: 18 }} />
+    </Card>
   );
 }
