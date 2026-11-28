@@ -75,7 +75,7 @@ export function PeriodPicker({ value, onChange, hijriAdjust }) {
               </Pressable>
               {on && mode === 'days' ? (
                 <View style={{ paddingBottom: 14 }}>
-                  <Stepper value={days} min={1} max={400} suffix={t('days')} onChange={(n) => { setDays(n); apply({ days: n }); }} />
+                  <Stepper value={days} min={1} max={400} suffix={lang === 'ar' ? (days === 1 ? 'يوم' : days === 2 ? 'يومان' : days <= 10 ? 'أيام' : 'يومًا') : t('days')} onChange={(n) => { setDays(n); apply({ days: n }); }} />
                 </View>
               ) : null}
               {on && mode === 'date' ? (

@@ -60,7 +60,7 @@ function Grid({ goals }) {
   const labelRow = (labels, color) => (
     <View style={{ height: 16, width: W }}>
       {labels.map((l) => (
-        <Text key={l.i} numberOfLines={1} style={{ position: 'absolute', left: l.i * (CELL + GAP), fontSize: 10, color, width: 90 }}>{l.text}</Text>
+        <Text key={l.i} numberOfLines={1} style={{ position: 'absolute', left: l.i * (CELL + GAP), fontSize: 10, color, width: 90, textAlign: 'left' }}>{l.text}</Text>
       ))}
     </View>
   );
