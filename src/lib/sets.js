@@ -1,5 +1,5 @@
 // Goal sets: up to two named groups of everyday goals (challenges are separate).
-// Set 1 "Worship / العبادات", set 2 "The strong believer / المؤمن القويّ" (Sahih Muslim 2664).
+// Set 1 "Drawing near / قُرُباتي", set 2 "The strong believer / المؤمن القويّ" (Sahih Muslim 2664).
 // A set's name is null while the user keeps the default, so it follows the app language.
 import { catalogItem } from '../data/catalog';
 

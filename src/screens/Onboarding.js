@@ -97,7 +97,7 @@ export default function Onboarding() {
               {(() => {
                 // each set shows its hadith: Arabic always, the English meaning in English mode
                 const k = id === 'strong' ? 'setStrong' : 'setWorship';
-                const arText = id === 'strong' ? '«المؤمنُ القويُّ خيرٌ وأحبُّ إلى اللهِ من المؤمنِ الضعيفِ، وفي كلٍّ خيرٌ»' : '«وما يَزالُ عبدي يتقرَّبُ إليَّ بالنَّوافلِ حتى أُحِبَّه»';
+                const arText = id === 'strong' ? '«المؤمنُ القويُّ خيرٌ وأحبُّ إلى اللهِ من المؤمنِ الضعيفِ، وفي كلٍّ خيرٌ»' : '«وما تقرَّبَ إليَّ عبدي بشيءٍ أحبَّ إليَّ ممّا افترضتُه عليه، وما يزالُ عبدي يتقرَّبُ إليَّ بالنوافلِ حتى أُحِبَّه»';
                 return (
                   <View style={{ gap: 2, paddingTop: 2 }}>
                     <Text style={{ fontFamily: F.serifRegular, fontSize: 15, lineHeight: 26, color: C.gold, textAlign: 'right', writingDirection: 'rtl', direction: 'rtl' }}>{rtl ? t(k + 'Hadith') : arText}</Text>
